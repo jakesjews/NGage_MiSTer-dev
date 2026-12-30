@@ -15,7 +15,8 @@ on:
         description: Comma-separated Quartus fitter seeds (1 to 2147483647, blank uses NGage.qsf)
         type: string
         required: false
-  # Start with seeds 1–10. Same-repo PRs can opt into three more batches.
+  # MiSTer-devel starts with seeds 1–10, and same-repo PRs there can opt into
+  # three more batches. A fork builds seeds 1–40 at once.
   pull_request:
     paths:
       - 'rtl/**'
@@ -51,6 +52,7 @@ jobs:
         id: seeds
         env:
           EVENT_NAME: ${{ github.event_name }}
+          IN_FORK: ${{ github.repository_owner != 'MiSTer-devel' }}
           FITTER_SEEDS: ${{ inputs.seed }}
           RETRY_SWEEP: ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- quartus-seeds=10x4 -->') }}
         run: |
@@ -61,7 +63,9 @@ jobs:
 
           raw = os.environ['FITTER_SEEDS'].strip()
           if os.environ['EVENT_NAME'] == 'pull_request':
-              count = 40 if os.environ['RETRY_SWEEP'] == 'true' else 10
+              in_fork = os.environ['IN_FORK'] == 'true'
+              count = 40 if in_fork or os.environ['RETRY_SWEEP'] == 'true' else 10
+              batch_size = 40 if in_fork else 10
               seeds = [str(n) for n in range(1, count + 1)]
           elif not raw:
               seeds = ['']
@@ -79,7 +83,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               if os.environ['EVENT_NAME'] == 'pull_request':
                   for i, name in enumerate(('matrix', 'second', 'third', 'fourth')):
-                      batch = seeds[i * 10 : (i + 1) * 10]
+                      batch = seeds[i * batch_size : (i + 1) * batch_size]
                       if batch:
                           out.write(f'{name}={json.dumps(batch)}\n')
               else:

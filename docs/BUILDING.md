@@ -28,9 +28,9 @@ menu can change placement.
 ### Other ways to build
 
 - Pull requests that change build inputs use seeds 1–10. MiSTer-devel
-  shares its runners, so a run there builds one seed at a time. For a
-  larger sweep, run the workflow in a fork, which uses the runners of its
-  own account. For branches in this repository, add
+  shares its runners, so a run there builds one seed at a time. In a
+  fork, they use seeds 1–40, all at once on the fork's own runners. For a
+  larger sweep, run the workflow by hand in a fork. For branches in this repository, add
   `<!-- quartus-seeds=10x4 -->` to the PR description for automatic
   retries. If no build meets timing, CI tries seeds 11–20, then 21–30,
   then 31–40. It stops after the first batch with a
